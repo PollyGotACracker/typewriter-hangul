@@ -61,7 +61,7 @@ export function setupPutter(elPutter) {
       return elPutter.value;
     },
     set(text) {
-      elPutter.textContent = text;
+      elPutter.value = text;
     },
     clear() {
       elPutter.value = "";

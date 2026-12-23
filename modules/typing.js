@@ -1,18 +1,18 @@
 import genCharSteps from "./hangul.js";
 
 let timeoutId = null;
-let stopFlag = false;
+let currentRunId = 0;
 
 export default function createTyper({ fixed, current, cursor }) {
   async function startTyping(text) {
     const stepsArray = genCharSteps(text);
-    stopFlag = false;
+    const runId = ++currentRunId;
     cursor.start();
 
     for (let i = 0; i < stepsArray.length; i++) {
       const steps = stepsArray[i];
       for (let j = 0; j < steps.length; j++) {
-        if (stopFlag) return;
+        if (runId !== currentRunId) return;
         const char = steps[j];
 
         // 문자가 완성된 경우 고정된 문자열에 추가하고 현재 문자를 비움
@@ -47,12 +47,13 @@ export default function createTyper({ fixed, current, cursor }) {
         });
       }
     }
+    if (runId !== currentRunId) return;
     // 타이핑 완료
     stopTyping();
   }
 
   function stopTyping() {
-    stopFlag = true;
+    currentRunId++;
     if (timeoutId) clearTimeout(timeoutId);
     timeoutId = null;
     cursor.pause();
