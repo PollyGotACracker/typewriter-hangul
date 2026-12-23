@@ -10,32 +10,28 @@ const UNICODE_HANGUL_LAST = 0xd7a3;
 export default function genCharSteps(string) {
   const result = [];
 
-  // 이모지의 경우 복수의 유니코드 조합
-  // 이모지를 지원할 경우...
-  // 1) string 순회 시 단순 for 문이나 for of 문을 사용할 경우 깨지기 때문에 Intl.Segmenter 사용 필요
-  // 2) result는 모두 배열로 넣어야 정상 표시
+  // 이모지, 결합 문자는 복수의 유니코드 조합이므로 for 문이나 for of 문 대신 Intl.Segmenter로 순회
   const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
-  const graphemes = [...segmenter.segment(string)];
+  // 자모가 분리된 한글(NFD)은 완성형 음절로 변환해야 단계별 표시 가능
+  const normalized = string.normalize("NFC");
 
-  for (let { segment } of graphemes) {
-    // 이모지
-    if (/\p{Extended_Pictographic}/u.test(segment)) {
-      result.push([segment]);
-      continue;
-    }
-    // 일반 문자
-    const sCode = segment.charCodeAt(0);
-    const steps = genSteps(sCode);
-    result.push(steps);
+  for (const { segment } of segmenter.segment(normalized)) {
+    result.push(genSteps(segment));
   }
 
   return result;
 }
 
-// 일반 문자 배열 생성
-function genSteps(sCode) {
+// 글자 하나의 표시 단계 배열 생성
+function genSteps(segment) {
+  const sCode = segment.charCodeAt(0);
+
   // 한글 완성형 유니코드: 0xAC00 ~ 0xD7A3
-  if (sCode >= UNICODE_HANGUL_FIRST && sCode <= UNICODE_HANGUL_LAST) {
+  if (
+    segment.length === 1 &&
+    sCode >= UNICODE_HANGUL_FIRST &&
+    sCode <= UNICODE_HANGUL_LAST
+  ) {
     const arr = [];
 
     // 1. 초성, 중성, 종성 인덱스 생성
@@ -63,14 +59,14 @@ function genSteps(sCode) {
     }
     return arr;
   } else {
-    // 기타 영어, 한글 초성, 개행문자 등
-    if (sCode === 32) {
+    // 기타 영어, 한글 초성, 개행문자, 이모지 등
+    if (segment === " ") {
       // \u00A0(160): &nbsp;로 개행되지 않음
       // \u200B(8203): 필요한 경우 강제 개행
       // 기본 공백 타이핑 효과 미적용, 개행 이슈 해결
       return ["\u200B\u00A0"];
     }
-    return [String.fromCharCode(sCode)];
+    return [segment];
   }
 }
 
